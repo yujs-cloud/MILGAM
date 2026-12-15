@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+/* 브랜드 로고 전용 글꼴: 페이퍼로지 Black. '밀', '감' 두 글자에만 쓰이도록 범위를 제한 */
+@font-face {
+  font-family: "Paperlogy Brand";
+  src: url("/fonts/Paperlogy-9Black.ttf") format("truetype");
+  font-weight: 900;
+  font-display: swap;
+  unicode-range: U+BC00, U+AC10;
+}
+
+@theme {
+  --color-milgam-50: #fff4e8;
+  --color-milgam-100: #ffe6cc;
+  --color-milgam-200: #fed7aa;
+  --color-milgam-300: #fdba74;
+  --color-milgam-400: #fb923c;
+  --color-milgam-500: #f97316;
+  --color-milgam-600: #f55a00;
+  --color-milgam-700: #c2410c;
+  --color-leaf: #65a30d;
+  --color-bg: #f4f5f7; /* 입력칸·버튼 등 채움색 (페이지 배경은 흰색) */
+  --color-ink: #191f28;
+  --color-ink-soft: #6b7684;
+  --color-ink-mute: #8b95a1;
+  --color-line: #e5e8eb;
+  --font-sans:
+    "Pretendard", system-ui, -apple-system, "Apple SD Gothic Neo",
+    "Malgun Gothic", "Noto Sans KR", sans-serif;
+}
+
+html {
+  background: #fff;
+}
+
+body {
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-milgam-500);
+  outline-offset: 2px;
+}
+
+/* 숫자 입력칸의 작은 증감 화살표는 글자와 너무 붙어 보여서 숨긴다 (직접 입력) */
+input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
