@@ -167,6 +167,26 @@ function Simulator({ state }: { state: AppState }) {
         완강 시뮬레이션
       </PageTitle>
 
+      {/* 계획 방식: 결과 카드를 읽으려면 어느 쪽인지 바로 보여야 해서 접지 않고 맨 위에 둔다 */}
+      <div role="radiogroup" aria-label="계획 방식" className="mb-3 grid grid-cols-2 rounded-2xl bg-bg p-1 text-sm">
+        {(
+          [
+            ["deadline", "끝낼 날짜로 정하기"],
+            ["daily", "하루 분량으로 정하기"],
+          ] as [Mode, string][]
+        ).map(([m, label]) => (
+          <button
+            key={m}
+            role="radio"
+            aria-checked={c.mode === m}
+            onClick={() => set({ mode: m })}
+            className={`h-10 rounded-xl font-semibold transition-colors ${c.mode === m ? "bg-white text-ink shadow-sm" : "text-ink-soft"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {/* 결과가 먼저. 기본값(30일 뒤·매일·1배속)으로 계산된 계획이 바로 보인다 */}
       {notice ? (
         <Card>
@@ -224,25 +244,6 @@ function Simulator({ state }: { state: AppState }) {
 
         {showEditor && (
           <div className="mt-5 space-y-5 border-t border-line pt-5">
-            <div role="radiogroup" aria-label="계획 방식" className="grid grid-cols-2 rounded-2xl bg-bg p-1 text-sm">
-              {(
-                [
-                  ["deadline", "끝낼 날짜로 정하기"],
-                  ["daily", "하루 분량으로 정하기"],
-                ] as [Mode, string][]
-              ).map(([m, label]) => (
-                <button
-                  key={m}
-                  role="radio"
-                  aria-checked={c.mode === m}
-                  onClick={() => set({ mode: m })}
-                  className={`h-10 rounded-xl font-semibold transition-colors ${c.mode === m ? "bg-white text-ink shadow-sm" : "text-ink-soft"}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
             {c.mode === "deadline" ? (
               <Field label="언제까지 끝낼까요?">
                 <input
