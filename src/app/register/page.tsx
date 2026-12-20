@@ -14,7 +14,7 @@ import {
   inputCls,
   inputSm,
 } from "@/components/ui";
-import { Slice } from "@/components/Orange";
+import { Check } from "@/components/Orange";
 import { formatMinutes } from "@/lib/date";
 import { parseLectureList } from "@/lib/paste";
 import { updateState, useAppState } from "@/lib/store";
@@ -265,7 +265,7 @@ function RegisterForm({ state }: { state: AppState }) {
                     onClick={() => patch(r.id, { done: !r.done })}
                     className="flex h-9 items-center justify-center rounded-lg hover:bg-bg"
                   >
-                    <Slice done={r.done} />
+                    <Check done={r.done} />
                   </button>
                   <input
                     aria-label={`${i + 1}번째 강의명`}

@@ -80,13 +80,17 @@ export function CitrusDay({ done, size = 36 }: { done: boolean; size?: number })
     </svg>
   );
 }
-/** 밀감조각(개별 강의): 완료하면 채워진다 */
-export function Slice({ done, size = 24 }: { done: boolean; size?: number }) {
+/** 강의 체크 표시. 일반적인 체크박스 모양: 안 들었으면 빈 동그라미, 들었으면 주황 동그라미 + 흰 체크 */
+export function Check({ done, size = 24 }: { done: boolean; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M2 8 H22 A10 10 0 0 1 2 8 Z" transform="translate(0 3)" fill={done ? "#f97316" : "#ffe6cc"} />
-      {done && (
-        <path d="M8 14 L11 17 L16 11" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      {done ? (
+        <>
+          <circle cx="12" cy="12" r="11" fill="#f97316" />
+          <path d="M7 12.5 L10.5 16 L17 8.5" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      ) : (
+        <circle cx="12" cy="12" r="10" fill="#fff" stroke="#c4cad2" strokeWidth="2" />
       )}
     </svg>
   );

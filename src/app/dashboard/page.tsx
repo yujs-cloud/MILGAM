@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CompletedHistory } from "@/components/CompletedHistory";
-import { Basket, Slice } from "@/components/Orange";
+import { Basket, Check } from "@/components/Orange";
 import {
   Card,
   EmptyCourse,
@@ -407,7 +407,7 @@ function LectureList({
             onClick={() => toggleLecture(l.id)}
             className={`flex min-h-12 w-full items-center gap-3 rounded-xl py-1 text-left ${tinted ? "hover:bg-white/70" : "hover:bg-bg"}`}
           >
-            <Slice done={l.isCompleted} size={26} />
+            <Check done={l.isCompleted} size={26} />
             <span className={`min-w-0 flex-1 truncate text-[15px] ${l.isCompleted && !plain ? "text-ink-mute line-through" : ""}`}>{l.title}</span>
             {showLate && l.plannedDate && today && (
               <span className="shrink-0 text-xs font-medium text-amber-700">{diffDays(l.plannedDate, today)}일 밀림</span>
