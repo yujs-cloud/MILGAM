@@ -17,7 +17,7 @@ import {
   inputCls,
 } from "@/components/ui";
 import { speedNote } from "@/lib/plan";
-import { WEEKDAY_LABELS, diffDays, formatDate, formatMinutes, todayISO, weekday } from "@/lib/date";
+import { WEEKDAY_LABELS, addDays, diffDays, formatDate, formatMinutes, todayISO, weekday } from "@/lib/date";
 import {
   applyAssignments,
   chosenTarget,
@@ -34,6 +34,22 @@ import type { AppState, Lecture } from "@/lib/types";
 export default function DashboardPage() {
   const { state, ready } = useAppState();
   if (!ready) return <Loading />;
+  // /dashboard?demo=overdue : "강의가 밀리면 이런 화면이 돼요"를 가상 강의로 미리 보여 주는 예시 화면.
+  // 저장된 내 강의와 계획은 바뀌지 않는다
+  if (new URLSearchParams(window.location.search).get("demo") === "overdue") {
+    return (
+      <>
+        <div className="mb-3 rounded-2xl bg-bg px-4 py-3 text-[13px] leading-relaxed text-ink-soft">
+          <b className="font-semibold text-ink">예시 화면이에요.</b> 강의가 밀리면 이렇게 바뀌어요. 가상의 강의라서 눌러도 내 강의와 계획은 바뀌지 않아요.
+          <br />
+          <a href="/dashboard" className="mt-1 inline-block font-semibold text-milgam-700 underline underline-offset-4">
+            ← 내 진도 관리로 돌아가기
+          </a>
+        </div>
+        <Dashboard state={demoOverdueState(state)} demo />
+      </>
+    );
+  }
   if (!state.course)
     return (
       <>
@@ -46,7 +62,48 @@ export default function DashboardPage() {
   return <Dashboard state={state} />;
 }
 
+/** 예시 화면용 가상 상태: 8강 중 3강 수강, 어제·그제 분량 3강을 못 들었고 오늘 계획은 없음 */
+function demoOverdueState(real: AppState): AppState {
+  const today = todayISO();
+  const planned = [
+    addDays(today, -6),
+    addDays(today, -5),
+    addDays(today, -4),
+    addDays(today, -2),
+    addDays(today, -1),
+    addDays(today, -1),
+    addDays(today, 2),
+    addDays(today, 3),
+  ];
+  return {
+    ...real,
+    // 내 설정(배속·복습 시간 등)이 섞이지 않게 예시 전용 조건을 쓴다. 세 가지 재조정 방법이 모두 켜진다
+    conditions: {
+      mode: "deadline",
+      targetDate: addDays(today, 10),
+      dailyAmount: { unit: "lectures", value: 2 },
+      studyDays: [0, 1, 2, 3, 4, 5, 6],
+      playbackSpeed: 1,
+      reviewMinutes: 0,
+    },
+    course: {
+      title: "토익 스피킹 (예시)",
+      source: "manual",
+      lectures: planned.map((plannedDate, i) => ({
+        id: `demo${i}`,
+        order: i + 1,
+        title: `${i + 1}강`,
+        durationMinutes: 30,
+        isCompleted: i < 3,
+        plannedDate,
+      })),
+    },
+    plan: { confirmedAt: new Date().toISOString(), expectedEndDate: addDays(today, 3) },
+  };
+}
+
 function toggleLecture(id: string) {
+  if (id.startsWith("demo")) return; // 예시 강의는 체크해도 바뀌지 않는다
   updateState((s) => {
     if (!s.course) return s;
     const lectures = s.course.lectures.map((l) => (l.id === id ? { ...l, isCompleted: !l.isCompleted } : l));
@@ -58,7 +115,7 @@ function toggleLecture(id: string) {
   });
 }
 
-function Dashboard({ state }: { state: AppState }) {
+function Dashboard({ state, demo = false }: { state: AppState; demo?: boolean }) {
   const course = state.course!;
   const c = state.conditions;
   const speed = c.playbackSpeed || 1;
@@ -219,6 +276,10 @@ function Dashboard({ state }: { state: AppState }) {
                 지금은 계획대로 잘 가고 있어서 누르지 않아도 돼요.
                 <br />
                 강의가 밀리면 이 버튼이 <b className="font-semibold text-milgam-600">주황색</b>으로 바뀌어요.
+                <br />
+                <a href="/dashboard?demo=overdue" className="mt-1 inline-block font-semibold text-milgam-700 underline underline-offset-4">
+                  밀렸을 때 화면 미리 보기 →
+                </a>
               </>
             )}
           </p>
@@ -294,7 +355,7 @@ function Dashboard({ state }: { state: AppState }) {
       </div>
       <ResetLink />
 
-      {open && <RescheduleDialog state={state} today={today} onClose={() => setOpen(false)} />}
+      {open && <RescheduleDialog state={state} today={today} demo={demo} onClose={() => setOpen(false)} />}
     </div>
   );
 }
@@ -370,10 +431,12 @@ const OPTIONS: { key: RescheduleOption; title: string; desc: string }[] = [
 function RescheduleDialog({
   state,
   today,
+  demo = false,
   onClose,
 }: {
   state: AppState;
   today: string;
+  demo?: boolean;
   onClose: () => void;
 }) {
   const course = state.course!;
@@ -389,7 +452,7 @@ function RescheduleDialog({
   );
 
   const apply = () => {
-    if (!result.ok) return;
+    if (!result.ok || demo) return;
     updateState((s) => ({
       ...s,
       course: applyAssignments(s.course!, result.assign),
@@ -477,8 +540,8 @@ function RescheduleDialog({
             <button onClick={onClose} className="h-14 rounded-2xl bg-bg text-base font-semibold text-ink-soft">
               취소
             </button>
-            <button onClick={apply} disabled={!result.ok} className={btnPrimary}>
-              이대로 적용
+            <button onClick={apply} disabled={!result.ok || demo} className={btnPrimary}>
+              {demo ? "예시 화면에서는 적용 안 돼요" : "이대로 적용"}
             </button>
           </div>
         </div>
