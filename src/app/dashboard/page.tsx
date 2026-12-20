@@ -17,7 +17,7 @@ import {
   inputCls,
 } from "@/components/ui";
 import { speedNote } from "@/lib/plan";
-import { WEEKDAY_LABELS, addDays, diffDays, formatDate, formatMinutes, todayISO, weekday } from "@/lib/date";
+import { WEEKDAY_LABELS, diffDays, formatDate, formatMinutes, todayISO, weekday } from "@/lib/date";
 import {
   applyAssignments,
   chosenTarget,
@@ -34,17 +34,6 @@ import type { AppState, Lecture } from "@/lib/types";
 export default function DashboardPage() {
   const { state, ready } = useAppState();
   if (!ready) return <Loading />;
-  // /dashboard?demo=overdue : 어제 분량을 못 들은 상태를 저장 없이 미리 보는 화면
-  if (new URLSearchParams(window.location.search).get("demo") === "overdue") {
-    return (
-      <>
-        <p className="mb-3 rounded-2xl bg-bg px-4 py-3 text-[13px] leading-relaxed text-ink-soft">
-          미리보기 화면이에요. 가상의 강의로 보여 주고, 내가 저장한 강의와 계획은 바뀌지 않아요.
-        </p>
-        <Dashboard state={demoOverdueState(state)} demo />
-      </>
-    );
-  }
   if (!state.course)
     return (
       <>
@@ -55,37 +44,6 @@ export default function DashboardPage() {
       </>
     );
   return <Dashboard state={state} />;
-}
-
-/** 미리보기용 가상 상태: 8강 중 3강 수강, 어제·그제 분량 3강을 못 들었고 오늘 계획은 없음 */
-function demoOverdueState(real: AppState): AppState {
-  const today = todayISO();
-  const planned = [
-    addDays(today, -6),
-    addDays(today, -5),
-    addDays(today, -4),
-    addDays(today, -2),
-    addDays(today, -1),
-    addDays(today, -1),
-    addDays(today, 2),
-    addDays(today, 3),
-  ];
-  return {
-    ...real,
-    course: {
-      title: "토익 스피킹 (미리보기)",
-      source: "manual",
-      lectures: planned.map((plannedDate, i) => ({
-        id: `demo${i}`,
-        order: i + 1,
-        title: `${i + 1}강`,
-        durationMinutes: 30,
-        isCompleted: i < 3,
-        plannedDate,
-      })),
-    },
-    plan: { confirmedAt: new Date().toISOString(), expectedEndDate: addDays(today, 3) },
-  };
 }
 
 function toggleLecture(id: string) {
@@ -100,7 +58,7 @@ function toggleLecture(id: string) {
   });
 }
 
-function Dashboard({ state, demo = false }: { state: AppState; demo?: boolean }) {
+function Dashboard({ state }: { state: AppState }) {
   const course = state.course!;
   const c = state.conditions;
   const speed = c.playbackSpeed || 1;
@@ -193,7 +151,6 @@ function Dashboard({ state, demo = false }: { state: AppState; demo?: boolean })
         <CompletedHistory history={state.history} title="이전에 완강한 강의" />
         <button
           onClick={() => {
-            if (demo) return;
             startNewCourse();
             router.push("/register");
           }}
@@ -337,7 +294,7 @@ function Dashboard({ state, demo = false }: { state: AppState; demo?: boolean })
       </div>
       <ResetLink />
 
-      {open && <RescheduleDialog state={state} today={today} demo={demo} onClose={() => setOpen(false)} />}
+      {open && <RescheduleDialog state={state} today={today} onClose={() => setOpen(false)} />}
     </div>
   );
 }
@@ -413,12 +370,10 @@ const OPTIONS: { key: RescheduleOption; title: string; desc: string }[] = [
 function RescheduleDialog({
   state,
   today,
-  demo = false,
   onClose,
 }: {
   state: AppState;
   today: string;
-  demo?: boolean;
   onClose: () => void;
 }) {
   const course = state.course!;
@@ -434,7 +389,7 @@ function RescheduleDialog({
   );
 
   const apply = () => {
-    if (!result.ok || demo) return;
+    if (!result.ok) return;
     updateState((s) => ({
       ...s,
       course: applyAssignments(s.course!, result.assign),
@@ -522,8 +477,8 @@ function RescheduleDialog({
             <button onClick={onClose} className="h-14 rounded-2xl bg-bg text-base font-semibold text-ink-soft">
               취소
             </button>
-            <button onClick={apply} disabled={!result.ok || demo} className={btnPrimary}>
-              {demo ? "미리보기에서는 적용 안 돼요" : "이대로 적용"}
+            <button onClick={apply} disabled={!result.ok} className={btnPrimary}>
+              이대로 적용
             </button>
           </div>
         </div>
