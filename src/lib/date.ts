@@ -35,3 +35,9 @@ export const formatMinutes = (m: number) => {
   if (h === 0) return `${mm}분`;
   return mm === 0 ? `${h}시간` : `${h}시간 ${mm}분`;
 };
+
+/** "강의 15분 + 복습 120분 = 총 2시간 15분". 복습이 없으면 강의 시간만 */
+export const formatStudyTime = (lectureMinutes: number, reviewMinutes: number) =>
+  reviewMinutes > 0
+    ? `${formatMinutes(lectureMinutes)} + 복습 ${reviewMinutes}분 = 총 ${formatMinutes(lectureMinutes + reviewMinutes)}`
+    : formatMinutes(lectureMinutes);

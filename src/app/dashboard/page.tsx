@@ -17,7 +17,7 @@ import {
   inputCls,
 } from "@/components/ui";
 import { speedNote } from "@/lib/plan";
-import { WEEKDAY_LABELS, addDays, diffDays, formatDate, formatMinutes, todayISO, weekday } from "@/lib/date";
+import { WEEKDAY_LABELS, addDays, diffDays, formatDate, formatMinutes, formatStudyTime, todayISO, weekday } from "@/lib/date";
 import {
   applyAssignments,
   chosenTarget,
@@ -119,7 +119,6 @@ function Dashboard({ state, demo = false }: { state: AppState; demo?: boolean })
   const course = state.course!;
   const c = state.conditions;
   const speed = c.playbackSpeed || 1;
-  const reviewNote = c.reviewMinutes > 0 ? ` + 복습 ${c.reviewMinutes}분` : "";
   const today = useMemo(() => todayISO(), []);
   const [showAllDays, setShowAllDays] = useState(false);
   const [open, setOpen] = useState(false);
@@ -184,7 +183,7 @@ function Dashboard({ state, demo = false }: { state: AppState; demo?: boolean })
         : (nextText ?? "남은 강의 일정이 없어요")
       : todayAllDone
         ? (nextText ?? "수고했어요")
-        : `${todayDone} / ${todays.length}개 완료 · ${formatMinutes(todays.reduce((s, l) => s + l.durationMinutes, 0) / speed)}${reviewNote}`;
+        : `${todayDone} / ${todays.length}개 완료 · ${formatStudyTime(todays.reduce((s, l) => s + l.durationMinutes, 0) / speed, c.reviewMinutes)}`;
   // 쉬는 날인 이유: 오늘이 공부 요일이 아닐 때 어떤 요일로 설정돼 있는지 알려 준다
   const todayNote =
     todays.length === 0 && !hasOverdue && c.studyDays.length > 0 && !c.studyDays.includes(weekday(today))
@@ -320,8 +319,7 @@ function Dashboard({ state, demo = false }: { state: AppState; demo?: boolean })
                 <p className="mb-1 text-sm font-semibold">
                   {formatDate(date)}{" "}
                   <span className="font-normal text-ink-mute">
-                    강의 {ls.length}개 · {formatMinutes(ls.reduce((s, l) => s + l.durationMinutes, 0) / speed)}
-                    {reviewNote}
+                    강의 {ls.length}개 · {formatStudyTime(ls.reduce((s, l) => s + l.durationMinutes, 0) / speed, c.reviewMinutes)}
                   </span>
                 </p>
                 <LectureList lectures={ls} speed={speed} />

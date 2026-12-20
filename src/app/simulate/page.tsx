@@ -19,7 +19,7 @@ import {
   inputAuto,
   inputCls,
 } from "@/components/ui";
-import { WEEKDAY_LABELS, addDays, diffDays, formatDate, formatMinutes, todayISO } from "@/lib/date";
+import { WEEKDAY_LABELS, addDays, diffDays, formatDate, formatMinutes, formatStudyTime, todayISO } from "@/lib/date";
 import {
   HEAVY_DAILY_MINUTES,
   SUGGESTED_DAILY_MINUTES,
@@ -332,8 +332,7 @@ function Simulator({ state }: { state: AppState }) {
               <li key={d.date} className="flex items-center justify-between border-t border-line py-3 first:border-t-0 first:pt-0">
                 <span className="text-[15px] font-semibold">{formatDate(d.date)}</span>
                 <span className="text-sm text-ink-soft">
-                  강의 {d.ids.length}개 · {formatMinutes(d.lectureMinutes)}
-                  {c.reviewMinutes > 0 && ` + 복습 ${c.reviewMinutes}분`}
+                  강의 {d.ids.length}개 · {formatStudyTime(d.lectureMinutes, c.reviewMinutes)}
                 </span>
               </li>
             ))}

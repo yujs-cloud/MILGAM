@@ -27,6 +27,7 @@ const newId = () => Math.random().toString(36).slice(2, 10);
 const DEFAULT_COUNT = 20;
 const DEFAULT_MINUTES = 30;
 const MAX_COUNT = 500;
+const MINUTE_CHOICES = [10, 15, 20, 30, 40, 50, 60]; // 자주 쓰는 강의 길이. 직접 입력도 가능
 
 const makeRow = (i: number, minutes: number): Row => ({ id: newId(), title: `${i + 1}강`, minutes, done: false });
 
@@ -228,6 +229,26 @@ function RegisterForm({ state }: { state: AppState }) {
           </summary>
 
           <div className="mt-4">
+            {/* 강의가 많을 때 하나씩 고치지 않아도 되게: 누르면 모든 강의 시간이 한 번에 바뀐다 */}
+            <p className="mb-2 text-[13px] font-medium text-ink-soft">모든 강의 시간을 한 번에 맞추기</p>
+            <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="모든 강의 시간 한 번에 맞추기">
+              {MINUTE_CHOICES.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={rows.length > 0 && rows.every((r) => r.minutes === m)}
+                  onClick={() => changeAvg(m)}
+                  className="h-9 rounded-full bg-bg px-3.5 text-sm font-semibold text-ink-soft transition-colors hover:bg-line aria-pressed:bg-milgam-500 aria-pressed:text-white"
+                >
+                  {m}분
+                </button>
+              ))}
+            </div>
+            <datalist id="minute-options">
+              {MINUTE_CHOICES.map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
             <div className={`${GRID} pb-2 text-xs text-ink-mute`} aria-hidden="true">
               <span className="text-center">들음</span>
               <span>강의명</span>
@@ -256,6 +277,8 @@ function RegisterForm({ state }: { state: AppState }) {
                   <input
                     aria-label={`${i + 1}번째 강의 시간(분)`}
                     type="number"
+                    inputMode="numeric"
+                    list="minute-options"
                     min={1}
                     placeholder="분"
                     className={`${inputSm} text-right`}
