@@ -77,7 +77,7 @@ export function LinkButton({
 /** 화면 하단에 붙는 CTA 영역 (탭바 바로 위) */
 export function BottomCTA({ children }: { children: React.ReactNode }) {
   return (
-    <div className="sticky bottom-16 z-10 -mx-6 bg-gradient-to-t from-white from-70% to-transparent px-6 pb-3 pt-6">
+    <div className="sticky bottom-[calc(4rem+var(--badge-gap))] z-10 -mx-6 bg-gradient-to-t from-white from-70% to-transparent px-6 pb-3 pt-6">
       {children}
     </div>
   );

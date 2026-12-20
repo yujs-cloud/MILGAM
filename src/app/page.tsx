@@ -59,7 +59,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="-mb-4 flex min-h-[calc(100svh-136px)] flex-col">
+    <div className="-mb-4 flex min-h-[calc(100svh-136px-var(--badge-gap))] flex-col">
       <div className="pt-6">
         <h1 className="text-[34px] font-bold leading-[1.4] tracking-tight">
           인강 완강일,

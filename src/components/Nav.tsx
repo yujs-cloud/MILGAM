@@ -49,7 +49,7 @@ export function TabBar() {
   return (
     <nav
       aria-label="주요 메뉴"
-      className="sticky bottom-0 z-20 grid h-16 grid-cols-3 border-t border-line bg-white"
+      className="sticky bottom-[var(--badge-gap)] z-20 grid h-16 grid-cols-3 border-t border-line bg-white"
     >
       {TABS.map((t) => {
         const active = pathname === t.href;

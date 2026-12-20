@@ -466,7 +466,7 @@ function RescheduleDialog({
           role="dialog"
           aria-modal="true"
           aria-labelledby="resched-title"
-          className="max-h-[90vh] w-full overflow-y-auto rounded-t-3xl bg-white p-6"
+          className="max-h-[90vh] w-full overflow-y-auto rounded-t-3xl bg-white p-6 pb-[calc(1.5rem+var(--badge-gap))]"
           onClick={(e) => e.stopPropagation()}
         >
           <h2 id="resched-title" className="text-xl font-bold">

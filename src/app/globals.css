@@ -29,6 +29,12 @@
     "Malgun Gothic", "Noto Sans KR", sans-serif;
 }
 
+/* UT 동안 오른쪽 아래에 뜨는 "Powered by Netlify" 표시를 피하려고, 화면 전체와 하단바를 이 높이만큼 위로 올린다.
+   UT가 끝나면 0px로 바꾸면 원래대로 돌아온다 (아래 빈 띠도 함께 사라진다) */
+:root {
+  --badge-gap: 56px;
+}
+
 html {
   background: #fff;
 }
