@@ -20,6 +20,7 @@ import { speedNote } from "@/lib/plan";
 import { WEEKDAY_LABELS, addDays, diffDays, formatDate, formatMinutes, todayISO, weekday } from "@/lib/date";
 import {
   applyAssignments,
+  chosenTarget,
   currentEndDate,
   nextWeekend,
   overdueLectures,
@@ -175,7 +176,8 @@ function Dashboard({ state, demo = false }: { state: AppState; demo?: boolean })
       ? `공부 요일이 ${c.studyDays.map((d) => WEEKDAY_LABELS[d]).join("·")}로 설정돼 있어요`
       : null;
   const finished = remaining.length === 0;
-  const daysLeftToTarget = c.targetDate ? diffDays(today, c.targetDate) : null;
+  const target = chosenTarget(c); // 직접 정한 목표일만. 기본값으로 채워진 날짜는 보여 주지 않는다
+  const daysLeftToTarget = target ? diffDays(today, target) : null;
 
   if (finished)
     return (
@@ -212,6 +214,16 @@ function Dashboard({ state, demo = false }: { state: AppState; demo?: boolean })
     <div>
       <PageTitle sub={`${formatDate(today)} · 오늘도 한 조각씩`}>{course.title}</PageTitle>
 
+      {/* 밀린 강의: 있을 때만 맨 위에서 먼저 알려 준다. 버튼은 아래 진도 카드에 있는 그 버튼 */}
+      {hasOverdue && (
+        <Card tint>
+          <SectionTitle hint="계획한 날짜가 지났지만 아직 듣지 않은 강의예요. 아래 '일정 재조정하기'로 남은 일정을 다시 맞출 수 있어요.">
+            밀린 강의 {overdue.length}강이 있어요
+          </SectionTitle>
+          <LectureList lectures={overdue} today={today} showLate speed={speed} />
+        </Card>
+      )}
+
       {/* 전체 진도 */}
       <Card>
         <div className="flex items-center justify-between">
@@ -230,17 +242,31 @@ function Dashboard({ state, demo = false }: { state: AppState; demo?: boolean })
           <Stat label="시간 기준 진도" value={`${Math.round(timePct)}%`} />
           <Stat label="예상 완강일" value={endDate ? formatDate(endDate) : "미정"} />
         </dl>
-        {daysLeftToTarget !== null && daysLeftToTarget >= 0 && (
+        {target && daysLeftToTarget !== null && daysLeftToTarget >= 0 && (
           <p className="mt-4 text-xs text-ink-mute">
-            목표일 {formatDate(c.targetDate!)} · D-{daysLeftToTarget}
-            {endDate && endDate > c.targetDate! && <span className="ml-1 text-amber-700">예상 완강일이 목표일을 넘어요</span>}
+            목표일 {formatDate(target)} · D-{daysLeftToTarget}
+            {endDate && endDate > target && <span className="ml-1 text-amber-700">예상 완강일이 목표일을 넘어요</span>}
           </p>
         )}
-
-        {/* 재조정: 전체 진도 카드 안에 둔다 */}
-        <button onClick={() => setOpen(true)} className={`${overdue.length > 0 ? btnPrimary : btnSecondary} mt-5`}>
-          일정 재조정{overdue.length > 0 && ` · 밀린 ${overdue.length}강`}
-        </button>
+        {/* 재조정 버튼은 항상 이 자리. 밀리면 주황색으로 바뀐다 (계획이 없으면 재조정할 것도 없다) */}
+        {planned && (
+        <div className="mt-5">
+          <button onClick={() => setOpen(true)} className={hasOverdue ? btnPrimary : btnSecondary}>
+            일정 재조정하기
+          </button>
+          <p className={`mt-2 text-center text-xs leading-relaxed ${hasOverdue ? "text-milgam-700" : "text-ink-mute"}`}>
+            {hasOverdue ? (
+              <>강의가 밀렸어요. 이 버튼을 눌러 남은 일정을 다시 맞추세요.</>
+            ) : (
+              <>
+                지금은 계획대로 잘 가고 있어서 누르지 않아도 돼요.
+                <br />
+                강의가 밀리면 이 버튼이 <b className="font-semibold text-milgam-600">주황색</b>으로 바뀌어요.
+              </>
+            )}
+          </p>
+        </div>
+        )}
       </Card>
 
       {/* 계획 없음 */}
@@ -248,16 +274,6 @@ function Dashboard({ state, demo = false }: { state: AppState; demo?: boolean })
         <Card>
           <SectionTitle hint="완강 시뮬레이션에서 계획을 만들면 오늘 들을 강의가 여기에 나타나요.">아직 확정된 수강 계획이 없어요</SectionTitle>
           <LinkButton href="/simulate">계획 만들기</LinkButton>
-        </Card>
-      )}
-
-      {/* 밀린 강의 */}
-      {overdue.length > 0 && (
-        <Card>
-          <SectionTitle hint="계획한 날짜가 지났지만 아직 듣지 않은 강의예요. 일정만 다시 맞추면 돼요.">
-            밀린 강의 {overdue.length}강
-          </SectionTitle>
-          <LectureList lectures={overdue} today={today} showLate speed={speed} />
         </Card>
       )}
 
@@ -407,6 +423,7 @@ function RescheduleDialog({
 }) {
   const course = state.course!;
   const hasOverdue = overdueLectures(course, today).length > 0;
+  const target = chosenTarget(state.conditions);
   const [option, setOption] = useState<RescheduleOption>("keepPace");
   const [batchDate, setBatchDate] = useState(() => nextWeekend(today));
 
@@ -443,7 +460,8 @@ function RescheduleDialog({
 
           <div role="radiogroup" aria-label="재조정 방식" className="mt-5 space-y-2">
             {OPTIONS.map((o) => {
-              const disabled = o.key === "batch" && !hasOverdue;
+              const noTarget = o.key === "keepDeadline" && !target;
+              const disabled = (o.key === "batch" && !hasOverdue) || noTarget;
               return (
                 <button
                   key={o.key}
@@ -454,7 +472,7 @@ function RescheduleDialog({
                   className={`w-full rounded-2xl p-4 text-left transition-colors disabled:opacity-40 ${option === o.key ? "bg-milgam-50 ring-2 ring-milgam-400" : "bg-bg"}`}
                 >
                   <span className="block text-[15px] font-semibold">{o.title}</span>
-                  <span className="mt-0.5 block text-xs text-ink-soft">{disabled ? "밀린 강의가 있을 때 사용할 수 있어요." : o.desc}</span>
+                  <span className="mt-0.5 block text-xs text-ink-soft">{noTarget ? "끝낼 날짜를 정한 계획에서만 쓸 수 있어요." : disabled ? "밀린 강의가 있을 때 사용할 수 있어요." : o.desc}</span>
                 </button>
               );
             })}
@@ -484,8 +502,14 @@ function RescheduleDialog({
                 </div>
                 {before && (
                   <div className="flex justify-between gap-3">
-                    <dt className="text-ink-soft">변화</dt>
+                    <dt className="text-ink-soft">지금 계획과 비교</dt>
                     <dd>{shiftText(diffDays(before, result.endDate))}</dd>
+                  </div>
+                )}
+                {target && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-ink-soft">목표일 {formatDate(target)}</dt>
+                    <dd>{targetText(diffDays(result.endDate, target))}</dd>
                   </div>
                 )}
               </dl>
@@ -509,3 +533,5 @@ function RescheduleDialog({
 }
 
 const shiftText = (d: number) => (d === 0 ? "변화 없음" : d > 0 ? `${d}일 늦어져요` : `${-d}일 빨라져요`);
+// d = 목표일 - 완강 예정일. 양수면 목표일보다 일찍 끝난다
+const targetText = (d: number) => (d === 0 ? "목표일에 끝나요" : d > 0 ? `${d}일 일찍 끝나요` : `${-d}일 넘겨요`);

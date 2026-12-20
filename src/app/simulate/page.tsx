@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { FeedbackPrompt } from "@/components/FeedbackPrompt";
 import { ResultCard } from "@/components/ResultCard";
 import {
   BottomCTA,
@@ -51,6 +52,7 @@ function Simulator({ state }: { state: AppState }) {
     targetDate: state.conditions.targetDate ?? addDays(today, 30),
   }));
   const set = (p: Partial<Conditions>) => setC((prev) => ({ ...prev, ...p }));
+  const [editing, setEditing] = useState(false);
 
   const remaining = useMemo(() => remainingLectures(course), [course]);
   const unit = c.dailyAmount.unit;
@@ -132,6 +134,9 @@ function Simulator({ state }: { state: AppState }) {
         ? "평일"
         : c.studyDays.map((d) => WEEKDAY_LABELS[d]).join("·");
   const detailSummary = `${daysText} · ${c.playbackSpeed}배속${c.reviewMinutes > 0 ? ` · 복습 ${c.reviewMinutes}분` : ""}`;
+  const conditionSummary = `${c.mode === "deadline" ? `${formatDate(target)}까지` : `하루 ${c.dailyAmount.value}${unitLabel}`} · ${detailSummary}`;
+  // 결과를 못 만들 때(요일 0개 등)는 고칠 수 있도록 자동으로 펼친다
+  const showEditor = editing || !!notice;
 
   if (allDone)
     return (
@@ -162,120 +167,7 @@ function Simulator({ state }: { state: AppState }) {
         완강 시뮬레이션
       </PageTitle>
 
-      {/* 1. 어떻게 정할지 */}
-      <div role="radiogroup" aria-label="계획 방식" className="mb-3 grid grid-cols-2 rounded-2xl bg-bg p-1 text-sm">
-        {(
-          [
-            ["deadline", "끝낼 날짜로 정하기"],
-            ["daily", "하루 분량으로 정하기"],
-          ] as [Mode, string][]
-        ).map(([m, label]) => (
-          <button
-            key={m}
-            role="radio"
-            aria-checked={c.mode === m}
-            onClick={() => set({ mode: m })}
-            className={`h-10 rounded-xl font-semibold transition-colors ${c.mode === m ? "bg-white text-ink shadow-sm" : "text-ink-soft"}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {/* 2. 입력: 결과보다 위에 둔다. 바꾸면 바로 아래 결과가 바뀐다 */}
-      <Card>
-        {c.mode === "deadline" ? (
-          <Field label="언제까지 끝낼까요?">
-            <input
-              type="date"
-              min={today}
-              className={inputCls}
-              value={target}
-              onChange={(e) => e.target.value && set({ targetDate: e.target.value })}
-            />
-          </Field>
-        ) : (
-          <div>
-            <span className="mb-2 block text-[13px] font-medium text-ink-soft">하루에 얼마나 들을까요?</span>
-            <div className="flex gap-2">
-              <input
-                aria-label="하루 분량"
-                type="number"
-                min={1}
-                className={`${inputAuto} min-w-0 flex-1`}
-                value={c.dailyAmount.value || ""}
-                onChange={(e) => set({ dailyAmount: { ...c.dailyAmount, value: Number(e.target.value) } })}
-              />
-              <Select
-                aria-label="분량 단위"
-                className="w-28 shrink-0"
-                value={unit}
-                onChange={(e) =>
-                  set({
-                    dailyAmount:
-                      e.target.value === "lectures"
-                        ? { unit: "lectures", value: 2 }
-                        : { unit: "minutes", value: 60 },
-                  })
-                }
-              >
-                <option value="lectures">강</option>
-                <option value="minutes">분</option>
-              </Select>
-            </div>
-          </div>
-        )}
-
-        <details className="group mt-5 border-t border-line pt-4">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm [&::-webkit-details-marker]:hidden">
-            <span>
-              <span className="font-semibold">세부 조건</span>
-              <span className="ml-2 text-ink-soft">{detailSummary}</span>
-            </span>
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-ink-mute transition-transform group-open:rotate-90">
-              <path d="m9 6 6 6-6 6" />
-            </svg>
-          </summary>
-
-          <div className="mt-5 space-y-5">
-            <div>
-              <span className="mb-2 block text-[13px] font-medium text-ink-soft">공부할 요일</span>
-              <div className="flex justify-between" role="group" aria-label="공부할 요일">
-                {WEEKDAY_LABELS.map((w, i) => {
-                  const on = c.studyDays.includes(i);
-                  return (
-                    <button
-                      key={w}
-                      aria-pressed={on}
-                      onClick={() => set({ studyDays: on ? c.studyDays.filter((d) => d !== i) : [...c.studyDays, i].sort() })}
-                      className={`h-10 w-10 rounded-full text-sm font-semibold transition-colors ${on ? "bg-milgam-500 text-white" : "bg-bg text-ink-mute"}`}
-                    >
-                      {w}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="재생 배속">
-                <Select value={c.playbackSpeed} onChange={(e) => set({ playbackSpeed: Number(e.target.value) })}>
-                  {SPEEDS.map((s) => (
-                    <option key={s} value={s}>
-                      {s}배속
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="하루 복습 (분)">
-                <input type="number" min={0} className={inputCls} value={c.reviewMinutes || ""} placeholder="0" onChange={(e) => set({ reviewMinutes: Math.max(0, Number(e.target.value)) })} />
-              </Field>
-            </div>
-          </div>
-        </details>
-      </Card>
-
-      {/* 3. 결과: 입력 바로 아래 */}
+      {/* 결과가 먼저. 기본값(30일 뒤·매일·1배속)으로 계산된 계획이 바로 보인다 */}
       {notice ? (
         <Card>
           <Notice>{notice}</Notice>
@@ -313,6 +205,123 @@ function Simulator({ state }: { state: AppState }) {
         </div>
       )}
 
+      {/* 조건 바꾸기: 처음엔 접혀 있다. 결과를 먼저 보고, 마음에 안 들 때만 연다 */}
+      <Card>
+        <button
+          type="button"
+          onClick={() => setEditing((v) => !v)}
+          aria-expanded={showEditor}
+          className="flex w-full items-center justify-between gap-2 text-left text-sm"
+        >
+          <span>
+            <span className="font-semibold">조건 바꾸기</span>
+            <span className="ml-2 text-ink-soft">{conditionSummary}</span>
+          </span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 text-ink-mute transition-transform ${showEditor ? "rotate-90" : ""}`}>
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+        </button>
+
+        {showEditor && (
+          <div className="mt-5 space-y-5 border-t border-line pt-5">
+            <div role="radiogroup" aria-label="계획 방식" className="grid grid-cols-2 rounded-2xl bg-bg p-1 text-sm">
+              {(
+                [
+                  ["deadline", "끝낼 날짜로 정하기"],
+                  ["daily", "하루 분량으로 정하기"],
+                ] as [Mode, string][]
+              ).map(([m, label]) => (
+                <button
+                  key={m}
+                  role="radio"
+                  aria-checked={c.mode === m}
+                  onClick={() => set({ mode: m })}
+                  className={`h-10 rounded-xl font-semibold transition-colors ${c.mode === m ? "bg-white text-ink shadow-sm" : "text-ink-soft"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {c.mode === "deadline" ? (
+              <Field label="언제까지 끝낼까요?">
+                <input
+                  type="date"
+                  min={today}
+                  className={inputCls}
+                  value={target}
+                  onChange={(e) => e.target.value && set({ targetDate: e.target.value })}
+                />
+              </Field>
+            ) : (
+              <div>
+                <span className="mb-2 block text-[13px] font-medium text-ink-soft">하루에 얼마나 들을까요?</span>
+                <div className="flex gap-2">
+                  <input
+                    aria-label="하루 분량"
+                    type="number"
+                    min={1}
+                    className={`${inputAuto} min-w-0 flex-1`}
+                    value={c.dailyAmount.value || ""}
+                    onChange={(e) => set({ dailyAmount: { ...c.dailyAmount, value: Number(e.target.value) } })}
+                  />
+                  <Select
+                    aria-label="분량 단위"
+                    className="w-28 shrink-0"
+                    value={unit}
+                    onChange={(e) =>
+                      set({
+                        dailyAmount:
+                          e.target.value === "lectures"
+                            ? { unit: "lectures", value: 2 }
+                            : { unit: "minutes", value: 60 },
+                      })
+                    }
+                  >
+                    <option value="lectures">강</option>
+                    <option value="minutes">분</option>
+                  </Select>
+                </div>
+              </div>
+            )}
+
+            <div>
+              <span className="mb-2 block text-[13px] font-medium text-ink-soft">공부할 요일</span>
+              <div className="flex justify-between" role="group" aria-label="공부할 요일">
+                {WEEKDAY_LABELS.map((w, i) => {
+                  const on = c.studyDays.includes(i);
+                  return (
+                    <button
+                      key={w}
+                      aria-pressed={on}
+                      onClick={() => set({ studyDays: on ? c.studyDays.filter((d) => d !== i) : [...c.studyDays, i].sort() })}
+                      className={`h-10 w-10 rounded-full text-sm font-semibold transition-colors ${on ? "bg-milgam-500 text-white" : "bg-bg text-ink-mute"}`}
+                    >
+                      {w}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="재생 배속">
+                <Select value={c.playbackSpeed} onChange={(e) => set({ playbackSpeed: Number(e.target.value) })}>
+                  {SPEEDS.map((s) => (
+                    <option key={s} value={s}>
+                      {s}배속
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="하루 복습 (분)">
+                <input type="number" min={0} className={inputCls} value={c.reviewMinutes || ""} placeholder="0" onChange={(e) => set({ reviewMinutes: Math.max(0, Number(e.target.value)) })} />
+              </Field>
+            </div>
+          </div>
+        )}
+      </Card>
+
       {/* 4. 이 계획의 처음 며칠 */}
       {!notice && planStartsFrom.length > 0 && (
         <Card>
@@ -330,6 +339,10 @@ function Simulator({ state }: { state: AppState }) {
           </ul>
           {extraDays > 0 && <p className="mt-3 text-xs text-ink-mute">외 {extraDays}일은 확정하면 진도 관리에서 볼 수 있어요.</p>}
         </Card>
+      )}
+
+      {!notice && active?.endDate && (
+        <FeedbackPrompt where="simulate" resultKey={`${c.mode}|${active.endDate}`} onDifferent={() => setEditing(true)} />
       )}
 
       <BottomCTA>

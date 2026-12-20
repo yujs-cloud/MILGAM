@@ -16,12 +16,19 @@ import {
 } from "@/components/ui";
 import { Slice } from "@/components/Orange";
 import { formatMinutes } from "@/lib/date";
+import { parseLectureList } from "@/lib/paste";
 import { updateState, useAppState } from "@/lib/store";
 import type { AppState } from "@/lib/types";
 
 type Row = { id: string; title: string; minutes: number; done: boolean };
+type Method = "quick" | "paste";
 
 const newId = () => Math.random().toString(36).slice(2, 10);
+const DEFAULT_COUNT = 20;
+const DEFAULT_MINUTES = 30;
+const MAX_COUNT = 500;
+
+const makeRow = (i: number, minutes: number): Row => ({ id: newId(), title: `${i + 1}강`, minutes, done: false });
 
 export default function RegisterPage() {
   const { state, ready } = useAppState();
@@ -33,34 +40,46 @@ function RegisterForm({ state }: { state: AppState }) {
   const router = useRouter();
 
   const [title, setTitle] = useState(state.course?.title ?? "");
-  const [rows, setRows] = useState<Row[]>(
-    () =>
-      state.course?.lectures.map((l) => ({
-        id: l.id,
-        title: l.title,
-        minutes: l.durationMinutes,
-        done: l.isCompleted,
-      })) ?? [],
+  // 처음 등록하는 사람도 기본값(20강 × 30분)이 채워진 채로 시작한다. 숫자만 고치면 끝난다
+  const [rows, setRows] = useState<Row[]>(() =>
+    state.course
+      ? state.course.lectures.map((l) => ({ id: l.id, title: l.title, minutes: l.durationMinutes, done: l.isCompleted }))
+      : Array.from({ length: DEFAULT_COUNT }, (_, i) => makeRow(i, DEFAULT_MINUTES)),
   );
-  const [bulkCount, setBulkCount] = useState(20);
-  const [bulkMinutes, setBulkMinutes] = useState(30);
+  const [avg, setAvg] = useState(() => {
+    const ls = state.course?.lectures ?? [];
+    return ls.length ? Math.round(ls.reduce((s, l) => s + l.durationMinutes, 0) / ls.length) : DEFAULT_MINUTES;
+  });
+  const [method, setMethod] = useState<Method>("quick");
+  const [pasteText, setPasteText] = useState("");
+  const [pasted, setPasted] = useState<{ count: number; guessed: number } | null>(null);
   const [error, setError] = useState("");
 
   const doneCount = rows.filter((r) => r.done).length;
   const totalMin = rows.reduce((s, r) => s + (r.minutes || 0), 0);
 
-  const bulkCreate = () => {
-    if (!(bulkCount >= 1) || !(bulkMinutes >= 1)) return;
-    if (rows.length > 0 && !window.confirm("입력한 강의 목록이 새로 만든 목록으로 바뀌어요. 계속할까요?")) return;
-    const n = Math.min(Math.floor(bulkCount), 500);
-    setRows(
-      Array.from({ length: n }, (_, i) => ({
-        id: newId(),
-        title: `${i + 1}강`,
-        minutes: Math.round(bulkMinutes),
-        done: false,
-      })),
-    );
+  const setCount = (value: number) => {
+    const n = Math.max(0, Math.min(MAX_COUNT, Math.floor(value) || 0));
+    setRows((rs) => (n <= rs.length ? rs.slice(0, n) : [...rs, ...Array.from({ length: n - rs.length }, (_, i) => makeRow(rs.length + i, avg || DEFAULT_MINUTES))]));
+    setError("");
+  };
+
+  const changeAvg = (value: number) => {
+    setAvg(value);
+    if (value >= 1) setRows((rs) => rs.map((r) => ({ ...r, minutes: Math.round(value) })));
+    setError("");
+  };
+
+  const organize = () => {
+    const result = parseLectureList(pasteText, avg || DEFAULT_MINUTES);
+    if (result.lectures.length === 0) {
+      setPasted(null);
+      return setError("강의를 찾지 못했어요. 수강 페이지의 강의 목록을 통째로 복사해서 붙여넣어 주세요.");
+    }
+    const lectures = result.lectures.slice(0, MAX_COUNT);
+    setRows(lectures.map((l) => ({ id: newId(), title: l.title, minutes: l.minutes, done: false })));
+    setAvg(Math.round(lectures.reduce((s, l) => s + l.minutes, 0) / lectures.length));
+    setPasted({ count: lectures.length, guessed: result.guessedCount });
     setError("");
   };
 
@@ -73,6 +92,7 @@ function RegisterForm({ state }: { state: AppState }) {
     setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...p } : r)));
 
   const save = () => {
+    if (method === "paste" && !pasted) return setError("강의 목록을 붙여넣고 '정리하기'를 눌러 주세요.");
     if (rows.length === 0) return setError("강의를 1개 이상 등록해 주세요.");
     if (rows.some((r) => !(r.minutes > 0)))
       return setError("모든 강의의 시간(분)을 1분 이상으로 입력해 주세요.");
@@ -81,7 +101,7 @@ function RegisterForm({ state }: { state: AppState }) {
       plan: null, // 강의가 바뀌면 기존 계획은 무효 → 시뮬레이션에서 다시 확정
       course: {
         title: title.trim() || "내 강의",
-        source: "manual",
+        source: method === "paste" ? "paste" : "manual",
         lectures: rows.map((r, i) => ({
           id: r.id,
           order: i + 1,
@@ -95,21 +115,20 @@ function RegisterForm({ state }: { state: AppState }) {
   };
 
   const GRID = "grid grid-cols-[32px_1fr_68px_28px] items-center gap-2";
+  const tabCls = (on: boolean) =>
+    `-mb-px shrink-0 border-b-2 pb-3 ${on ? "border-ink font-bold text-ink" : "border-transparent text-ink-mute hover:text-ink-soft"}`;
 
   return (
     <div>
-      <PageTitle sub="강의 정보를 입력하고, 지금까지 들은 곳까지 설정해 주세요.">강의 등록</PageTitle>
+      <PageTitle sub="총 강의 수와 평균 길이만 알려 주세요. 바로 계획을 보여 드릴게요.">강의 등록</PageTitle>
 
-      <div role="tablist" aria-label="등록 방식" className="-mx-6 mb-8 flex gap-5 overflow-x-auto border-b border-line px-6 text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <span role="tab" aria-selected="true" className="-mb-px shrink-0 border-b-2 border-ink pb-3 font-bold text-ink">
-          직접 입력
-        </span>
-        {["유튜브 재생목록", "목록 붙여넣기"].map((t) => (
-          <span key={t} role="tab" aria-disabled="true" className="flex shrink-0 items-center gap-1.5 pb-3 text-ink-mute">
-            {t}
-            <span className="rounded-md bg-bg px-1.5 py-0.5 text-[11px] font-semibold text-ink-soft">준비 중</span>
-          </span>
-        ))}
+      <div role="tablist" aria-label="등록 방식" className="mb-8 flex gap-5 border-b border-line text-sm">
+        <button role="tab" aria-selected={method === "quick"} onClick={() => setMethod("quick")} className={tabCls(method === "quick")}>
+          개수·길이로 입력
+        </button>
+        <button role="tab" aria-selected={method === "paste"} onClick={() => setMethod("paste")} className={tabCls(method === "paste")}>
+          목록 붙여넣기
+        </button>
       </div>
 
       <Card>
@@ -123,31 +142,64 @@ function RegisterForm({ state }: { state: AppState }) {
           />
         </Field>
 
-        <div className="mt-5 rounded-2xl bg-bg p-4">
-          <p className="mb-3 text-sm font-semibold">한 번에 만들까요?</p>
-          <div className="flex items-end gap-2">
+        {method === "quick" ? (
+          <div className="mt-5 flex gap-3">
             <Field label="총 강의 수" className="flex-1">
-              <input type="number" min={1} max={500} className={inputCls.replace("bg-bg", "bg-white")} value={bulkCount || ""} onChange={(e) => setBulkCount(Number(e.target.value))} />
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={MAX_COUNT}
+                className={inputCls}
+                value={rows.length || ""}
+                onChange={(e) => setCount(Number(e.target.value))}
+              />
             </Field>
-            <Field label="강의당 분" className="flex-1">
-              <input type="number" min={1} className={inputCls.replace("bg-bg", "bg-white")} value={bulkMinutes || ""} onChange={(e) => setBulkMinutes(Number(e.target.value))} />
+            <Field label="강의 1개 평균 길이 (분)" className="flex-1">
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                className={inputCls}
+                value={avg || ""}
+                onChange={(e) => changeAvg(Number(e.target.value))}
+              />
             </Field>
-            <button onClick={bulkCreate} className={`${btnTint} !h-12`}>
-              만들기
-            </button>
           </div>
-        </div>
+        ) : (
+          <div className="mt-5">
+            <Field label="강의 목록" hint="수강 페이지의 목록을 통째로 복사해서 붙여넣으면 강의 수와 길이를 찾아 정리해요.">
+              <textarea
+                className={`${inputCls} h-40 resize-none py-3 leading-relaxed`}
+                value={pasteText}
+                onChange={(e) => {
+                  setPasteText(e.target.value);
+                  setPasted(null);
+                }}
+                placeholder={"1강 오리엔테이션 12:30\n2강 기초 개념 (25분)\n3강 ..."}
+              />
+            </Field>
+            <button onClick={organize} disabled={!pasteText.trim()} className={`${btnTint} mt-3 w-full`}>
+              정리하기
+            </button>
+            {pasted && (
+              <p className="mt-3 text-[13px] leading-relaxed text-ink-soft">
+                {pasted.count}강을 찾았어요 · 총 {formatMinutes(totalMin)}
+                {pasted.guessed > 0 && ` · ${pasted.guessed}강은 시간을 못 찾아 평균 ${avg}분으로 넣었어요`}
+              </p>
+            )}
+          </div>
+        )}
       </Card>
 
       <Card>
-        <SectionTitle hint={rows.length === 0 ? "먼저 위에서 강의를 만들어 주세요." : "들은 곳까지 입력하면 아래 목록에 바로 체크돼요."}>
-          어디까지 들었나요?
-        </SectionTitle>
+        <SectionTitle hint={rows.length === 0 ? "먼저 위에서 강의를 입력해 주세요." : undefined}>어디까지 들었나요?</SectionTitle>
         <div className="flex items-center gap-3 text-[15px]">
           <div className="w-24">
             <input
               aria-label="들은 강의 수"
               type="number"
+              inputMode="numeric"
               min={0}
               max={rows.length}
               disabled={rows.length === 0}
@@ -161,13 +213,21 @@ function RegisterForm({ state }: { state: AppState }) {
         </div>
       </Card>
 
-      <Card>
-        <SectionTitle hint={rows.length ? `총 ${rows.length}강 · ${formatMinutes(totalMin)} · 들은 강의 ${doneCount}강` : "위에서 한 번에 만들거나, 아래 버튼으로 하나씩 추가해 주세요."}>
-          이대로 등록할까요?
-        </SectionTitle>
+      {rows.length > 0 && (
+        <details className="group mb-4 rounded-3xl border border-line bg-white p-5">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="font-semibold">강의별로 확인·수정하기</span>
+              <span className="ml-2 text-ink-soft">
+                총 {rows.length}강 · {formatMinutes(totalMin)}
+              </span>
+            </span>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-ink-mute transition-transform group-open:rotate-90">
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </summary>
 
-        {rows.length > 0 && (
-          <>
+          <div className="mt-4">
             <div className={`${GRID} pb-2 text-xs text-ink-mute`} aria-hidden="true">
               <span className="text-center">들음</span>
               <span>강의명</span>
@@ -212,16 +272,15 @@ function RegisterForm({ state }: { state: AppState }) {
                 </li>
               ))}
             </ul>
-          </>
-        )}
-
-        <button
-          onClick={() => setRows((rs) => [...rs, { id: newId(), title: "", minutes: bulkMinutes || 30, done: false }])}
-          className={`${btnTint} mt-3`}
-        >
-          + 강의 추가
-        </button>
-      </Card>
+            <button
+              onClick={() => setRows((rs) => [...rs, { id: newId(), title: "", minutes: avg || DEFAULT_MINUTES, done: false }])}
+              className={`${btnTint} mt-3`}
+            >
+              + 강의 추가
+            </button>
+          </div>
+        </details>
+      )}
 
       {error && (
         <p role="alert" className="mb-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600">
@@ -231,7 +290,7 @@ function RegisterForm({ state }: { state: AppState }) {
 
       <BottomCTA>
         <button onClick={save} className={btnPrimary}>
-          다음
+          계획 보러 가기
         </button>
       </BottomCTA>
     </div>
