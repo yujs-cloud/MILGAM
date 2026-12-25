@@ -168,7 +168,7 @@ function Simulator({ state }: { state: AppState }) {
       </PageTitle>
 
       {/* 계획 방식: 결과 카드를 읽으려면 어느 쪽인지 바로 보여야 해서 접지 않고 맨 위에 둔다 */}
-      <div role="radiogroup" aria-label="계획 방식" className="mb-3 grid grid-cols-2 rounded-lg bg-bg p-1 text-sm">
+      <div role="radiogroup" aria-label="계획 방식" className="mb-5 grid grid-cols-2 rounded-lg bg-bg p-1 text-sm">
         {(
           [
             ["deadline", "끝낼 날짜로 정하기"],
