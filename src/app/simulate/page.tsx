@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FeedbackPrompt } from "@/components/FeedbackPrompt";
+import { FeedbackModal } from "@/components/FeedbackPrompt";
 import { ResultCard } from "@/components/ResultCard";
 import {
   BottomCTA,
@@ -24,6 +24,7 @@ import {
   HEAVY_DAILY_MINUTES,
   SUGGESTED_DAILY_MINUTES,
   planByDaily,
+  maxDailyAmount,
   planByDeadline,
   requiredPerDay,
   speedNote,
@@ -53,6 +54,7 @@ function Simulator({ state }: { state: AppState }) {
   }));
   const set = (p: Partial<Conditions>) => setC((prev) => ({ ...prev, ...p }));
   const [editing, setEditing] = useState(false);
+  const [asking, setAsking] = useState(false); // 계획을 확정한 직후 피드백 창
 
   const remaining = useMemo(() => remainingLectures(course), [course]);
   const unit = c.dailyAmount.unit;
@@ -69,9 +71,9 @@ function Simulator({ state }: { state: AppState }) {
     const byDeadline: PlanResult | null = !targetValid
       ? null
       : sparse
-        ? planByDaily(remaining, { ...c, dailyAmount: { unit: "lectures", value: 1 } }, today)
+        ? planByDaily(remaining, { ...c, weekdayAmounts: undefined, dailyAmount: { unit: "lectures", value: 1 } }, today)
         : planByDeadline(remaining, c, today, target);
-    const suggested = planByDaily(remaining, { ...c, dailyAmount: { unit: "minutes", value: SUGGESTED_DAILY_MINUTES } }, today);
+    const suggested = planByDaily(remaining, { ...c, weekdayAmounts: undefined, dailyAmount: { unit: "minutes", value: SUGGESTED_DAILY_MINUTES } }, today);
     return { byDaily, byDeadline, need, suggested, sparse };
   }, [remaining, c, today, target, targetValid]);
 
@@ -83,7 +85,7 @@ function Simulator({ state }: { state: AppState }) {
     c.mode === "deadline"
       ? (sim.need?.minutesPerDay ?? 0)
       : unit === "minutes"
-        ? c.dailyAmount.value
+        ? maxDailyAmount(c)
         : sim.byDaily.days.length
           ? Math.max(...sim.byDaily.days.map((d) => d.lectureMinutes))
           : 0;
@@ -111,7 +113,7 @@ function Simulator({ state }: { state: AppState }) {
       course: applyAssignments(s.course!, assign),
       plan: { confirmedAt: new Date().toISOString(), expectedEndDate: endDate },
     }));
-    router.push("/dashboard");
+    setAsking(true); // 계획은 위에서 저장됐다. 피드백 창을 닫으면 진도 관리로 넘어간다
   };
 
   // 결과 카드는 "조건 → 결과" 문장처럼 읽히게 만든다
@@ -134,7 +136,7 @@ function Simulator({ state }: { state: AppState }) {
         ? "평일"
         : c.studyDays.map((d) => WEEKDAY_LABELS[d]).join("·");
   const detailSummary = `${daysText} · ${c.playbackSpeed}배속${c.reviewMinutes > 0 ? ` · 복습 ${c.reviewMinutes}분` : ""}`;
-  const conditionSummary = `${c.mode === "deadline" ? `${formatDate(target)}까지` : `하루 ${c.dailyAmount.value}${unitLabel}`} · ${detailSummary}`;
+  const conditionSummary = `${c.mode === "deadline" ? `${formatDate(target)}까지` : c.weekdayAmounts ? "요일별 분량" : `하루 ${c.dailyAmount.value}${unitLabel}`} · ${detailSummary}`;
   // 결과를 못 만들 때(요일 0개 등)는 고칠 수 있도록 자동으로 펼친다
   const showEditor = editing || !!notice;
 
@@ -208,7 +210,7 @@ function Simulator({ state }: { state: AppState }) {
           <ResultCard
             name={course.title}
             count={`남은 ${remaining.length}강`}
-            lead={`하루 ${c.dailyAmount.value}${unitLabel}씩 들으면`}
+            lead={c.weekdayAmounts ? "요일별 분량대로 들으면" : `하루 ${c.dailyAmount.value}${unitLabel}씩 들으면`}
             hero={formatDate(dailyEnd)}
             heroTail="완강"
             sub={`${diffDays(today, dailyEnd) + 1}일 걸려요${unit === "lectures" ? ` (하루 약 ${formatMinutes(perDayMinutes)})` : ""}`}
@@ -276,6 +278,7 @@ function Simulator({ state }: { state: AppState }) {
                           e.target.value === "lectures"
                             ? { unit: "lectures", value: 2 }
                             : { unit: "minutes", value: 60 },
+                        weekdayAmounts: undefined, // 단위가 바뀌면 요일별 분량은 다시 정한다
                       })
                     }
                   >
@@ -283,6 +286,42 @@ function Simulator({ state }: { state: AppState }) {
                     <option value="minutes">분</option>
                   </Select>
                 </div>
+                <label className="mt-3 flex min-h-10 cursor-pointer items-center gap-2 text-sm text-ink-soft">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-milgam-500"
+                    checked={!!c.weekdayAmounts}
+                    onChange={(e) =>
+                      set({
+                        weekdayAmounts: e.target.checked
+                          ? Object.fromEntries(c.studyDays.map((d) => [d, c.dailyAmount.value]))
+                          : undefined,
+                      })
+                    }
+                  />
+                  요일마다 다르게 정하기
+                </label>
+                {c.weekdayAmounts && (
+                  <ul className="mt-2 space-y-2">
+                    {c.studyDays.map((d) => (
+                      <li key={d} className="flex items-center gap-3">
+                        <span className="w-8 text-sm font-semibold">{WEEKDAY_LABELS[d]}</span>
+                        <input
+                          aria-label={`${WEEKDAY_LABELS[d]}요일 분량`}
+                          type="number"
+                          min={0}
+                          className={`${inputAuto} min-w-0 flex-1`}
+                          value={c.weekdayAmounts?.[d] ?? c.dailyAmount.value}
+                          onChange={(e) =>
+                            set({ weekdayAmounts: { ...c.weekdayAmounts, [d]: Math.max(0, Number(e.target.value)) } })
+                          }
+                        />
+                        <span className="w-6 text-sm text-ink-soft">{unitLabel}</span>
+                      </li>
+                    ))}
+                    <li className="text-xs text-ink-mute">0을 넣으면 그 요일은 쉬어요.</li>
+                  </ul>
+                )}
               </div>
             )}
 
@@ -341,8 +380,8 @@ function Simulator({ state }: { state: AppState }) {
         </Card>
       )}
 
-      {!notice && active?.endDate && (
-        <FeedbackPrompt where="simulate" resultKey={`${c.mode}|${active.endDate}`} onDifferent={() => setEditing(true)} />
+      {asking && (
+        <FeedbackModal where="simulate" resultKey={`${c.mode}|${planEnd}`} onClose={() => router.push("/dashboard")} />
       )}
 
       <BottomCTA>

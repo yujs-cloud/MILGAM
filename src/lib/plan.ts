@@ -49,21 +49,30 @@ export function studyDatesBetween(
   return out;
 }
 
+/** 그 날짜의 하루 분량. 요일별로 다르게 정했으면 그 요일 값을 쓴다 */
+export const amountOn = (c: Conditions, date: string): number =>
+  c.weekdayAmounts?.[weekday(date)] ?? c.dailyAmount.value;
+
+/** 공부 요일 중 분량이 가장 큰 날의 분량 */
+export const maxDailyAmount = (c: Conditions): number =>
+  Math.max(0, ...c.studyDays.map((d) => c.weekdayAmounts?.[d] ?? c.dailyAmount.value));
+
 /** 하루 학습량(강의 수 or 시간)을 정해 놓고 앞에서부터 채우는 방식 → 예상 완강일 */
 export function planByDaily(
   lectures: Lecture[],
   c: Conditions,
   start: string,
 ): PlanResult {
-  const cap = c.dailyAmount.value;
   const days: DayPlan[] = [];
   if (lectures.length === 0) return { days, endDate: null };
-  if (!c.studyDays.length || !(cap > 0)) return { days, endDate: null };
+  if (!c.studyDays.length || !(maxDailyAmount(c) > 0)) return { days, endDate: null };
 
   let idx = 0;
   for (let i = 0; i <= MAX_DAYS && idx < lectures.length; i++) {
     const date = addDays(start, i);
     if (!c.studyDays.includes(weekday(date))) continue;
+    const cap = amountOn(c, date);
+    if (!(cap > 0)) continue; // 분량을 0으로 정한 요일은 쉰다
 
     const ids: string[] = [];
     let used = 0;
