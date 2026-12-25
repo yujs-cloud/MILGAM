@@ -166,11 +166,7 @@ function Dashboard({ state, demo = false }: { state: AppState; demo?: boolean })
   const em = (s: string) => <span className="text-milgam-600">{s}</span>;
   const todayTitle =
     todays.length === 0 ? (
-      hasOverdue ? (
-        <>오늘 계획은 없지만 {em("밀린 강의")}가 있어요</>
-      ) : (
-        <>오늘은 {em("쉬는 날")}이에요</>
-      )
+      <>오늘은 {em("쉬는 날")}이에요</>
     ) : todayAllDone ? (
       <>오늘 분량을 {em("다 들었어요")}</>
     ) : (
@@ -178,9 +174,7 @@ function Dashboard({ state, demo = false }: { state: AppState; demo?: boolean })
     );
   const todayDesc =
     todays.length === 0
-      ? hasOverdue
-        ? "위의 밀린 강의부터 들어 보세요"
-        : (nextText ?? "남은 강의 일정이 없어요")
+      ? (nextText ?? "남은 강의 일정이 없어요")
       : todayAllDone
         ? (nextText ?? "수고했어요")
         : `${todayDone} / ${todays.length}개 완료 · ${formatStudyTime(todays.reduce((s, l) => s + l.durationMinutes, 0) / speed, c.reviewMinutes)}`;
@@ -233,7 +227,7 @@ function Dashboard({ state, demo = false }: { state: AppState; demo?: boolean })
           <SectionTitle hint="계획한 날짜가 지났지만 아직 듣지 않은 강의예요. 아래 '일정 재조정하기'로 남은 일정을 다시 맞출 수 있어요.">
             밀린 강의 {overdue.length}강이 있어요
           </SectionTitle>
-          <LectureList lectures={overdue} today={today} showLate speed={speed} />
+          <LectureList lectures={overdue} today={today} showLate speed={speed} tinted />
         </Card>
       )}
 
@@ -295,7 +289,8 @@ function Dashboard({ state, demo = false }: { state: AppState; demo?: boolean })
       )}
 
       {/* 오늘 */}
-      {planned && (
+      {/* 오늘 계획이 없고 밀린 강의만 있으면 위의 밀린 강의 카드가 같은 안내를 하므로 이 카드는 숨긴다 */}
+      {planned && !(todays.length === 0 && hasOverdue) && (
         <Card tint>
           <div className={todays.length > 0 ? "mb-3" : ""}>
             <div>
