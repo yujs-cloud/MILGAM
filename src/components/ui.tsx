@@ -11,7 +11,7 @@ export function Card({
 }) {
   return (
     <section
-      className={`mb-4 rounded-xl border p-5 ${tint ? "border-milgam-200 bg-milgam-50" : "border-line bg-white"} ${className}`}
+      className={`mb-5 rounded-xl border p-6 ${tint ? "border-milgam-200 bg-milgam-50" : "border-line bg-white"} ${className}`}
     >
       {children}
     </section>
@@ -26,7 +26,7 @@ export function PageTitle({
   sub?: string;
 }) {
   return (
-    <div className="pb-7 pt-4">
+    <div className="pb-8 pt-4">
       <h1 className="text-[26px] font-bold leading-tight tracking-tight">{children}</h1>
       {sub && <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{sub}</p>}
     </div>
@@ -41,7 +41,7 @@ export function SectionTitle({
   hint?: string;
 }) {
   return (
-    <div className="mb-4">
+    <div className="mb-5">
       <h2 className="text-[17px] font-bold">{children}</h2>
       {hint && <p className="mt-1 text-[13px] leading-relaxed text-ink-soft">{hint}</p>}
     </div>
@@ -77,7 +77,7 @@ export function LinkButton({
 /** 화면 하단에 붙는 CTA 영역 (탭바 바로 위) */
 export function BottomCTA({ children }: { children: React.ReactNode }) {
   return (
-    <div className="sticky bottom-[calc(4rem+var(--badge-gap))] z-10 -mx-6 bg-gradient-to-t from-white from-70% to-transparent px-6 pb-3 pt-6">
+    <div className="sticky bottom-[calc(4rem+var(--badge-gap))] z-10 -mx-7 bg-gradient-to-t from-white from-70% to-transparent px-7 pb-3 pt-6">
       {children}
     </div>
   );

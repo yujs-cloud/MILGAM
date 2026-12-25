@@ -215,7 +215,7 @@ function RegisterForm({ state }: { state: AppState }) {
       </Card>
 
       {rows.length > 0 && (
-        <details className="group mb-4 rounded-xl border border-line bg-white p-5">
+        <details className="group mb-5 rounded-xl border border-line bg-white p-6">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm [&::-webkit-details-marker]:hidden">
             <span>
               <span className="font-semibold">강의별로 확인·수정하기</span>

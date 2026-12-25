@@ -32,7 +32,7 @@ const TABS = [
 export function TopBar() {
   return (
     <header className="sticky top-0 z-10 bg-white/95 backdrop-blur">
-      <Link href="/" className="flex h-14 items-center gap-1.5 px-6" aria-label="밀감 홈">
+      <Link href="/" className="flex h-14 items-center gap-1.5 px-7" aria-label="밀감 홈">
         <span className="-ml-[3px] -translate-y-[3px]">
           <CitrusDay done size={26} />
         </span>

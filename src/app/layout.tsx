@@ -15,7 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* 웹에서도 모바일 앱 크기(최대 430px)로 고정 */}
         <div className="mx-auto flex min-h-screen w-full max-w-[430px] flex-col border-x border-line bg-white pb-[var(--badge-gap)]">
           <TopBar />
-          <main className="flex-1 px-6 pb-6 pt-2">{children}</main>
+          <main className="flex-1 px-7 pb-6 pt-2">{children}</main>
           <TabBar />
         </div>
         {/* 하단바 아래의 빈 띠: 스크롤되는 내용이 비치지 않게 막고, 그 위에 Netlify 표시가 놓인다 */}
