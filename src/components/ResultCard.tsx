@@ -26,7 +26,7 @@ export function ResultCard({
   note?: string;
 }) {
   return (
-    <div className={`relative mb-4 rounded-3xl border border-milgam-200 bg-milgam-50 p-5 ${flag ? "rounded-tl-none pt-7" : ""}`}>
+    <div className={`relative mb-4 rounded-xl border border-milgam-200 bg-milgam-50 p-5 ${flag ? "rounded-tl-none pt-7" : ""}`}>
       {flag && (
         <div className="absolute -left-2 -top-3">
           <span className="block bg-milgam-200 px-4 py-1.5 text-xs font-bold text-ink">{flag}</span>

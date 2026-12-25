@@ -11,7 +11,7 @@ export function Card({
 }) {
   return (
     <section
-      className={`mb-4 rounded-3xl border p-5 ${tint ? "border-milgam-200 bg-milgam-50" : "border-line bg-white"} ${className}`}
+      className={`mb-4 rounded-xl border p-5 ${tint ? "border-milgam-200 bg-milgam-50" : "border-line bg-white"} ${className}`}
     >
       {children}
     </section>
@@ -52,11 +52,11 @@ export function SectionTitle({
 const BTN_BASE =
   "flex items-center justify-center font-semibold transition-all disabled:cursor-not-allowed";
 /** 화면 하단의 큰 주요 버튼 */
-export const btnPrimary = `${BTN_BASE} h-14 w-full rounded-2xl bg-milgam-600 text-base text-white shadow-[0_8px_18px_-6px_rgba(245,90,0,0.6)] enabled:hover:-translate-y-0.5 enabled:hover:shadow-[0_12px_24px_-8px_rgba(245,90,0,0.7)] enabled:active:translate-y-0 enabled:active:scale-[0.98] disabled:shadow-none disabled:bg-line disabled:text-ink-mute`;
+export const btnPrimary = `${BTN_BASE} h-14 w-full rounded-lg bg-milgam-600 text-base text-white shadow-[0_8px_18px_-6px_rgba(245,90,0,0.6)] enabled:hover:-translate-y-0.5 enabled:hover:shadow-[0_12px_24px_-8px_rgba(245,90,0,0.7)] enabled:active:translate-y-0 enabled:active:scale-[0.98] disabled:shadow-none disabled:bg-line disabled:text-ink-mute`;
 /** 보조 버튼 (흰 바탕) */
-export const btnSecondary = `${BTN_BASE} h-12 w-full rounded-2xl bg-bg text-[15px] text-ink hover:bg-line disabled:opacity-40`;
+export const btnSecondary = `${BTN_BASE} h-12 w-full rounded-lg bg-bg text-[15px] text-ink hover:bg-line disabled:opacity-40`;
 /** 작은 강조 버튼 */
-export const btnTint = `${BTN_BASE} h-11 shrink-0 rounded-xl bg-milgam-50 px-4 text-sm text-milgam-700 hover:bg-milgam-100 disabled:opacity-40`;
+export const btnTint = `${BTN_BASE} h-11 shrink-0 rounded-md bg-milgam-50 px-4 text-sm text-milgam-700 hover:bg-milgam-100 disabled:opacity-40`;
 
 export function LinkButton({
   href,
@@ -84,7 +84,7 @@ export function BottomCTA({ children }: { children: React.ReactNode }) {
 }
 
 const INPUT_BASE =
-  "rounded-xl bg-bg text-[15px] text-ink placeholder:text-ink-mute transition-colors focus:bg-white focus:outline-none focus:ring-2 focus:ring-milgam-400 focus-visible:outline-none";
+  "rounded-md bg-bg text-[15px] text-ink placeholder:text-ink-mute transition-colors focus:bg-white focus:outline-none focus:ring-2 focus:ring-milgam-400 focus-visible:outline-none";
 export const inputCls = `${INPUT_BASE} h-12 w-full px-4`;
 export const inputSm = `${INPUT_BASE} h-11 w-full px-3`;
 /** 폭을 직접 지정하는 입력칸용 (w-full과 섞어 쓰면 충돌하므로 폭 클래스 없음) */

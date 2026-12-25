@@ -39,7 +39,7 @@ export default function DashboardPage() {
   if (new URLSearchParams(window.location.search).get("demo") === "overdue") {
     return (
       <>
-        <div className="mb-3 rounded-2xl bg-bg px-4 py-3 text-[13px] leading-relaxed text-ink-soft">
+        <div className="mb-3 rounded-lg bg-bg px-4 py-3 text-[13px] leading-relaxed text-ink-soft">
           <b className="font-semibold text-ink">예시 화면이에요.</b> 강의가 밀리면 이렇게 바뀌어요. 가상의 강의라서 눌러도 내 강의와 계획은 바뀌지 않아요.
           <br />
           <a href="/dashboard" className="mt-1 inline-block font-semibold text-milgam-700 underline underline-offset-4">
@@ -405,7 +405,7 @@ function LectureList({
             role="checkbox"
             aria-checked={l.isCompleted}
             onClick={() => toggleLecture(l.id)}
-            className={`flex min-h-12 w-full items-center gap-3 rounded-xl py-1 text-left ${tinted ? "hover:bg-white/70" : "hover:bg-bg"}`}
+            className={`flex min-h-12 w-full items-center gap-3 rounded-md py-1 text-left ${tinted ? "hover:bg-white/70" : "hover:bg-bg"}`}
           >
             <Check done={l.isCompleted} size={26} />
             <span className={`min-w-0 flex-1 truncate text-[15px] ${l.isCompleted && !plain ? "text-ink-mute line-through" : ""}`}>{l.title}</span>
@@ -466,7 +466,7 @@ function RescheduleDialog({
           role="dialog"
           aria-modal="true"
           aria-labelledby="resched-title"
-          className="max-h-[90vh] w-full overflow-y-auto rounded-t-3xl bg-white p-6 pb-[calc(1.5rem+var(--badge-gap))]"
+          className="max-h-[90vh] w-full overflow-y-auto rounded-t-xl bg-white p-6 pb-[calc(1.5rem+var(--badge-gap))]"
           onClick={(e) => e.stopPropagation()}
         >
           <h2 id="resched-title" className="text-xl font-bold">
@@ -485,7 +485,7 @@ function RescheduleDialog({
                   aria-checked={option === o.key}
                   disabled={disabled}
                   onClick={() => setOption(o.key)}
-                  className={`w-full rounded-2xl p-4 text-left transition-colors disabled:opacity-40 ${option === o.key ? "bg-milgam-50 ring-2 ring-milgam-400" : "bg-bg"}`}
+                  className={`w-full rounded-lg p-4 text-left transition-colors disabled:opacity-40 ${option === o.key ? "bg-milgam-50 ring-2 ring-milgam-400" : "bg-bg"}`}
                 >
                   <span className="block text-[15px] font-semibold">{o.title}</span>
                   <span className="mt-0.5 block text-xs text-ink-soft">{noTarget ? "끝낼 날짜를 정한 계획에서만 쓸 수 있어요." : disabled ? "밀린 강의가 있을 때 사용할 수 있어요." : o.desc}</span>
@@ -503,7 +503,7 @@ function RescheduleDialog({
             </div>
           )}
 
-          <div className="mt-5 rounded-2xl bg-bg p-4 text-sm" aria-live="polite">
+          <div className="mt-5 rounded-lg bg-bg p-4 text-sm" aria-live="polite">
             {result.ok ? (
               <dl className="space-y-2">
                 <div className="flex justify-between gap-3">
@@ -535,7 +535,7 @@ function RescheduleDialog({
           </div>
 
           <div className="mt-5 grid grid-cols-[1fr_2fr] gap-2">
-            <button onClick={onClose} className="h-14 rounded-2xl bg-bg text-base font-semibold text-ink-soft">
+            <button onClick={onClose} className="h-14 rounded-lg bg-bg text-base font-semibold text-ink-soft">
               취소
             </button>
             <button onClick={apply} disabled={!result.ok || demo} className={btnPrimary}>

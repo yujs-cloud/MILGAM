@@ -168,7 +168,7 @@ function Simulator({ state }: { state: AppState }) {
       </PageTitle>
 
       {/* 계획 방식: 결과 카드를 읽으려면 어느 쪽인지 바로 보여야 해서 접지 않고 맨 위에 둔다 */}
-      <div role="radiogroup" aria-label="계획 방식" className="mb-3 grid grid-cols-2 rounded-2xl bg-bg p-1 text-sm">
+      <div role="radiogroup" aria-label="계획 방식" className="mb-3 grid grid-cols-2 rounded-lg bg-bg p-1 text-sm">
         {(
           [
             ["deadline", "끝낼 날짜로 정하기"],
@@ -180,7 +180,7 @@ function Simulator({ state }: { state: AppState }) {
             role="radio"
             aria-checked={c.mode === m}
             onClick={() => set({ mode: m })}
-            className={`h-10 rounded-xl font-semibold transition-colors ${c.mode === m ? "bg-white text-ink shadow-sm" : "text-ink-soft"}`}
+            className={`h-10 rounded-md font-semibold transition-colors ${c.mode === m ? "bg-white text-ink shadow-sm" : "text-ink-soft"}`}
           >
             {label}
           </button>
@@ -217,7 +217,7 @@ function Simulator({ state }: { state: AppState }) {
       )}
 
       {!notice && heavy && (
-        <div role="alert" className="-mt-1 mb-4 rounded-2xl bg-amber-50 px-4 py-3 text-[13px] leading-relaxed text-amber-900">
+        <div role="alert" className="-mt-1 mb-4 rounded-lg bg-amber-50 px-4 py-3 text-[13px] leading-relaxed text-amber-900">
           하루 약 {formatMinutes(totalPerDay)} 공부해야 해서 부담이 클 수 있어요.
           {sim.suggested.endDate
             ? ` 하루 ${SUGGESTED_DAILY_MINUTES}분이라면 ${formatDate(sim.suggested.endDate)}에 끝나요.`
@@ -355,5 +355,5 @@ function Simulator({ state }: { state: AppState }) {
 }
 
 function Notice({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-2xl bg-amber-50 px-4 py-3 text-[13px] leading-relaxed text-amber-900">{children}</p>;
+  return <p className="rounded-lg bg-amber-50 px-4 py-3 text-[13px] leading-relaxed text-amber-900">{children}</p>;
 }

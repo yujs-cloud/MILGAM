@@ -37,7 +37,7 @@ export function CompletedHistory({ history, title = "완강한 강의" }: { hist
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </summary>
-                <ul className="mb-3 rounded-2xl bg-bg px-4 py-1">
+                <ul className="mb-3 rounded-lg bg-bg px-4 py-1">
                   {[...h.lectures]
                     .sort((a, b) => a.order - b.order)
                     .map((l) => (

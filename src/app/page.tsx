@@ -86,7 +86,7 @@ export default function HomePage() {
       <div className="mt-auto pt-6">
         <button
           onClick={start}
-          className="group flex w-full items-center justify-between gap-3 rounded-3xl bg-milgam-600 px-6 py-6 text-left text-white shadow-[0_8px_18px_-6px_rgba(245,90,0,0.6)] transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-8px_rgba(245,90,0,0.7)] active:translate-y-0 active:scale-[0.98] active:shadow-sm"
+          className="group flex w-full items-center justify-between gap-3 rounded-xl bg-milgam-600 px-6 py-6 text-left text-white shadow-[0_8px_18px_-6px_rgba(245,90,0,0.6)] transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-8px_rgba(245,90,0,0.7)] active:translate-y-0 active:scale-[0.98] active:shadow-sm"
         >
           <span className="text-lg font-bold">내 강의 등록하고 시작하기</span>
           <Chevron className="transition-transform group-hover:translate-x-0.5" />
@@ -95,7 +95,7 @@ export default function HomePage() {
         {ready && state.course && (
           <Link
             href="/dashboard"
-            className="group/link mt-1 flex items-center justify-center rounded-2xl px-5 py-3 text-[13px] text-ink-soft transition-colors hover:text-ink"
+            className="group/link mt-1 flex items-center justify-center rounded-lg px-5 py-3 text-[13px] text-ink-soft transition-colors hover:text-ink"
           >
             <span className="underline-offset-4 group-hover/link:underline">「{state.course.title}」 진도 이어서 관리하기</span>
           </Link>

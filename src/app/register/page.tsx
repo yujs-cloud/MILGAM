@@ -215,7 +215,7 @@ function RegisterForm({ state }: { state: AppState }) {
       </Card>
 
       {rows.length > 0 && (
-        <details className="group mb-4 rounded-3xl border border-line bg-white p-5">
+        <details className="group mb-4 rounded-xl border border-line bg-white p-5">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm [&::-webkit-details-marker]:hidden">
             <span>
               <span className="font-semibold">강의별로 확인·수정하기</span>
@@ -263,7 +263,7 @@ function RegisterForm({ state }: { state: AppState }) {
                     aria-checked={r.done}
                     aria-label={`${i + 1}번째 강의 수강 완료`}
                     onClick={() => patch(r.id, { done: !r.done })}
-                    className="flex h-9 items-center justify-center rounded-lg hover:bg-bg"
+                    className="flex h-9 items-center justify-center rounded-sm hover:bg-bg"
                   >
                     <Check done={r.done} />
                   </button>
@@ -288,7 +288,7 @@ function RegisterForm({ state }: { state: AppState }) {
                   <button
                     aria-label={`${i + 1}번째 강의 삭제`}
                     onClick={() => setRows((rs) => rs.filter((x) => x.id !== r.id))}
-                    className="flex h-9 items-center justify-center rounded-lg text-ink-mute hover:bg-bg"
+                    className="flex h-9 items-center justify-center rounded-sm text-ink-mute hover:bg-bg"
                   >
                     ✕
                   </button>
@@ -306,7 +306,7 @@ function RegisterForm({ state }: { state: AppState }) {
       )}
 
       {error && (
-        <p role="alert" className="mb-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600">
+        <p role="alert" className="mb-3 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
           {error}
         </p>
       )}
