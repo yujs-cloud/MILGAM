@@ -57,6 +57,11 @@ const cleanTitle = (s: string) =>
     .replace(/[\s\-|·•(\[]+$/, "")
     .trim();
 
+// "챕터 1", "Section 2", "파트3:" 같은 구획 제목 (강의가 아니다)
+const HEADING_WORD = "(?:챕터|chapter|chap|섹션|section|sec|파트|part|단원|unit)";
+const HEADING_PREFIX = new RegExp("^" + HEADING_WORD + "\\.?\\s*\\d*", "i");
+const BARE_HEADING = new RegExp("^" + HEADING_WORD + "\\.?\\s*\\d*\\s*[:.\\-]?\\s*$", "i");
+
 /**
  * 수강 페이지에서 복사한 강의 목록을 줄 단위로 읽어 강의 이름과 시간을 뽑는다.
  * - 한 줄에 "제목  12:34", "제목 (15분)"처럼 같이 있는 경우
@@ -66,9 +71,15 @@ const cleanTitle = (s: string) =>
 export function parseLectureList(text: string, fallbackMinutes: number): ParseResult {
   const lectures: ParsedLecture[] = [];
 
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.trim();
-    if (!line) continue;
+  const rows = text.split(/\r?\n/).map((r) => r.trim()).filter(Boolean);
+  const isTimeOnly = (l: string) => {
+    if (clockOnly.test(l)) return true;
+    const k = /\d/.test(l) ? l.match(koreanOnly) : null;
+    return !!k && koreanMatch(k) !== null;
+  };
+
+  for (let i = 0; i < rows.length; i++) {
+    const line = rows[i];
 
     // 시간만 있는 줄 → 바로 앞 강의에 붙인다 (그 강의에 아직 시간이 없을 때만)
     const only = line.match(clockOnly);
@@ -86,6 +97,12 @@ export function parseLectureList(text: string, fallbackMinutes: number): ParseRe
     const found = findDuration(line);
     const title = cleanTitle(found ? found.rest : line);
     if (!title) continue;
+
+    // 구획 제목은 강의로 세지 않는다. "챕터 1"만 있으면 시간이 붙어 있어도 건너뛰고,
+    // "챕터1. 기초"처럼 제목이 붙은 줄은 시간이 없고 다음 줄도 시간이 아닐 때만 건너뛴다
+    if (BARE_HEADING.test(title)) continue;
+    if (!found && HEADING_PREFIX.test(title) && !(rows[i + 1] && isTimeOnly(rows[i + 1]))) continue;
+
     lectures.push({
       title,
       minutes: found ? found.minutes : Math.max(1, Math.round(fallbackMinutes)),

@@ -535,7 +535,7 @@ function RescheduleDialog({
           </div>
 
           <div className="mt-5 grid grid-cols-[1fr_2fr] gap-2">
-            <button onClick={onClose} className="h-14 rounded-lg bg-bg text-base font-semibold text-ink-soft">
+            <button onClick={onClose} className={`${btnSecondary} !h-14 !text-base`}>
               취소
             </button>
             <button onClick={apply} disabled={!result.ok || demo} className={btnPrimary}>

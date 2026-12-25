@@ -52,9 +52,9 @@ export function SectionTitle({
 const BTN_BASE =
   "flex items-center justify-center font-semibold transition-all disabled:cursor-not-allowed";
 /** 화면 하단의 큰 주요 버튼 */
-export const btnPrimary = `${BTN_BASE} h-14 w-full rounded-lg bg-milgam-600 text-base text-white shadow-[0_8px_18px_-6px_rgba(245,90,0,0.6)] enabled:hover:-translate-y-0.5 enabled:hover:shadow-[0_12px_24px_-8px_rgba(245,90,0,0.7)] enabled:active:translate-y-0 enabled:active:scale-[0.98] disabled:shadow-none disabled:bg-line disabled:text-ink-mute`;
+export const btnPrimary = `${BTN_BASE} h-14 w-full rounded-lg bg-milgam-600 text-base text-white enabled:hover:bg-milgam-700 enabled:active:scale-[0.98] disabled:bg-line disabled:text-ink-mute`;
 /** 보조 버튼 (흰 바탕) */
-export const btnSecondary = `${BTN_BASE} h-12 w-full rounded-lg bg-bg text-[15px] text-ink hover:bg-line disabled:opacity-40`;
+export const btnSecondary = `${BTN_BASE} h-12 w-full rounded-lg border border-milgam-300 bg-white text-[15px] text-milgam-700 hover:bg-milgam-50 disabled:opacity-40`;
 /** 작은 강조 버튼 */
 export const btnTint = `${BTN_BASE} h-11 shrink-0 rounded-md bg-milgam-50 px-4 text-sm text-milgam-700 hover:bg-milgam-100 disabled:opacity-40`;
 
